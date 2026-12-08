@@ -1,0 +1,16 @@
+# CMake derleme çıktıları
+/build/
+/cmake-build-*/
+/CMakeFiles/
+/CMakeCache.txt
+/cmake_install.cmake
+/Makefile
+/build.ninja
+/.ninja_*
+*.exe
+*.obj
+*.o
+
+# CLion ve yerel CMake ayarları
+/.idea/
+/CMakeUserPresets.json
