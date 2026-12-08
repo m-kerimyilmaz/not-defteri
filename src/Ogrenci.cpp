@@ -1,5 +1,7 @@
 #include "Ogrenci.hpp"
 
+#include <ostream>
+
 namespace okul {
 
 Ogrenci::Ogrenci(const std::string& no, const std::string& ad, const std::string& soyad)
@@ -28,6 +30,18 @@ bool Ogrenci::gecerliMi() const {
         }
     }
     return true;
+}
+
+bool Ogrenci::operator==(const Ogrenci& diger) const {
+    return no_ == diger.no_;
+}
+
+std::strong_ordering Ogrenci::operator<=>(const Ogrenci& diger) const {
+    return no_ <=> diger.no_;
+}
+
+std::ostream& operator<<(std::ostream& cikti, const Ogrenci& ogrenci) {
+    return cikti << ogrenci.ad_ << ' ' << ogrenci.soyad_ << " (" << ogrenci.no_ << ')';
 }
 
 }
