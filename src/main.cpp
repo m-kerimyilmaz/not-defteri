@@ -1,4 +1,5 @@
 #include "Ogrenci.hpp"
+#include "Sinav.hpp"
 
 #include <iostream>
 
@@ -14,5 +15,8 @@ int main() {
     std::cout << "Geçersiz: " << gecersiz.gecerliMi() << '\n';
     std::cout << "Eşitlik: " << (kerim == ayniNumarali) << '\n';
     std::cout << "Karşılaştırma: " << (kerim < sonraki) << '\n';
+
+    const okul::Sinav vize("Vize", 40, 85);
+    std::cout << vize.ad() << " puanı: " << vize.puan() << '\n';
     return 0;
 }

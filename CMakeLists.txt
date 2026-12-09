@@ -5,11 +5,23 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_executable(NotDefteri src/main.cpp src/Ogrenci.cpp)
-target_include_directories(NotDefteri PRIVATE include)
-
 if(MSVC)
-    target_compile_options(NotDefteri PRIVATE /W4 /utf-8)
+    add_compile_options(/W4 /utf-8)
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
-    target_compile_options(NotDefteri PRIVATE -Wall -Wextra)
+    add_compile_options(-Wall -Wextra)
 endif()
+
+add_library(cekirdek
+    src/Ogrenci.cpp
+    src/Degerlendirme.cpp
+    src/Sinav.cpp
+)
+target_include_directories(cekirdek PUBLIC include)
+
+add_executable(NotDefteri src/main.cpp)
+target_link_libraries(NotDefteri PRIVATE cekirdek)
+
+enable_testing()
+add_executable(testler tests/testler.cpp)
+target_link_libraries(testler PRIVATE cekirdek)
+add_test(NAME testler COMMAND testler)
