@@ -17,6 +17,10 @@ add_library(cekirdek
     src/Sinav.cpp
     src/Odev.cpp
     src/Proje.cpp
+    src/DersTanimi.cpp
+    src/DersKaydi.cpp
+    src/HarfNotu.cpp
+    src/Karne.cpp
 )
 target_include_directories(cekirdek PUBLIC include)
 

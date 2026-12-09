@@ -1,9 +1,19 @@
 #include "Degerlendirme.hpp"
 
+#include <stdexcept>
+
 namespace okul {
 
 Degerlendirme::Degerlendirme(const std::string& ad, double agirlik)
-    : ad_(ad), agirlik_(agirlik) {}
+    : ad_(ad), agirlik_(agirlik) {
+    if (!yuzlukAraliktaMi(agirlik)) {
+        throw std::invalid_argument("Ağırlık 0 ile 100 arasında olmalı.");
+    }
+}
+
+bool Degerlendirme::yuzlukAraliktaMi(double deger) {
+    return deger >= 0 && deger <= 100;
+}
 
 Degerlendirme::~Degerlendirme() = default;
 

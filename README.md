@@ -8,7 +8,13 @@ NotDefteri, Yazılım Geliştirme I dersi için C++20 ve CMake ile hazırlanan b
 
 `okul::Odev` ve `okul::Proje` de `Degerlendirme` sınıfından türer. Ödev puanı, her gecikme günü için ham puandan 10 puan düşülerek hesaplanır. En düşük sonuç 0'dır. Proje puanı, rapor puanının %40'ı ile sunum puanının %60'ının toplamıdır.
 
-Sınıflar `cekirdek` kütüphanesinde derlenir. Hem `NotDefteri` uygulaması hem de `testler` hedefi bu kütüphaneyi kullanır. CTest ile çalışan `assert` testleri öğrenci bilgilerinin geçerliliğini, karşılaştırma ve yazdırma işlemlerini, sınavın özelliklerini, sanal çağrıları ve ödev ile proje puanlarının hesaplanmasını kontrol eder.
+Puanlar ve değerlendirme ağırlıkları 0–100 aralığında sonlu sayılar olmalıdır. Ödevin gecikme günü sıfır veya pozitif olmalıdır. Kurucular geçersiz değerler için `std::invalid_argument` fırlatır.
+
+`DersTanimi` ders kodunu, adını ve pozitif kredisini saklar. Birden fazla `DersKaydi` aynı tanımı paylaşabilir. Her kayıt kendi değerlendirmelerini tutar. Ders ortalaması, her değerlendirmenin `puan × ağırlık / 100` katkılarının toplamıdır.
+
+`harfNotu()` ortalamayı iki ondalık basamağa yuvarlar. AA, BA, BB, CB, CC, DC, DD ve FD için alt sınırlar sırasıyla 90, 85, 80, 75, 70, 65, 60 ve 50'dir. 50'nin altı FF'dir. `Karne` aynı ders kodunu bir kez kabul eder. GANO, harf notu katsayılarının (AA için 4,0'dan FF için 0,0'a yarımşar puan) kredi ağırlıklı ortalamasıdır. Yalnızca değerlendirme ağırlıkları toplamı %100 olan dersler hesaba katılır. Böyle bir ders yoksa GANO 0'dır.
+
+`NotDefteri` uygulaması ve CTest ile çalışan `assert` testleri `cekirdek` kütüphanesini kullanır. Örnek karnede Kerim Yılmaz'ın BILB2001 ortalaması 82,4, harf notu BB ve GANO'su 3,00'dır.
 
 ## Derleme, çalıştırma ve test
 

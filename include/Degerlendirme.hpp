@@ -15,6 +15,9 @@ public:
     const std::string& ad() const;
     double agirlik() const;
 
+protected:
+    static bool yuzlukAraliktaMi(double deger);
+
 private:
     std::string ad_;
     double agirlik_;
