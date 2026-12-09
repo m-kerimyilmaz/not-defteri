@@ -15,6 +15,8 @@ add_library(cekirdek
     src/Ogrenci.cpp
     src/Degerlendirme.cpp
     src/Sinav.cpp
+    src/Odev.cpp
+    src/Proje.cpp
 )
 target_include_directories(cekirdek PUBLIC include)
 

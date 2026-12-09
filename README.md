@@ -6,7 +6,9 @@ NotDefteri, Yazılım Geliştirme I dersi için C++20 ve CMake ile hazırlanan b
 
 `okul::Degerlendirme` soyut taban sınıfı, değerlendirmenin adını ve yüzde cinsinden ağırlığını saklar. Örneğin vizenin ağırlığı 40 ise ders notundaki payı %40'tır. Bu sınıftan türeyen `okul::Sinav`, `puan()` ile ham sınav puanını, `tur()` ile “Sınav” metnini döndürür.
 
-Sınıflar `cekirdek` kütüphanesinde derlenir. Hem `NotDefteri` uygulaması hem de `testler` hedefi bu kütüphaneyi kullanır. CTest ile çalışan `assert` testleri öğrenci bilgilerinin geçerliliğini, karşılaştırma ve yazdırma işlemlerini, sınavın özelliklerini ve taban sınıf referansı üzerinden yapılan sanal çağrıları kontrol eder.
+`okul::Odev` ve `okul::Proje` de `Degerlendirme` sınıfından türer. Ödev puanı, her gecikme günü için ham puandan 10 puan düşülerek hesaplanır. En düşük sonuç 0'dır. Proje puanı, rapor puanının %40'ı ile sunum puanının %60'ının toplamıdır.
+
+Sınıflar `cekirdek` kütüphanesinde derlenir. Hem `NotDefteri` uygulaması hem de `testler` hedefi bu kütüphaneyi kullanır. CTest ile çalışan `assert` testleri öğrenci bilgilerinin geçerliliğini, karşılaştırma ve yazdırma işlemlerini, sınavın özelliklerini, sanal çağrıları ve ödev ile proje puanlarının hesaplanmasını kontrol eder.
 
 ## Derleme, çalıştırma ve test
 

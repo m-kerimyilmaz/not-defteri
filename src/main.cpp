@@ -1,4 +1,6 @@
+#include "Odev.hpp"
 #include "Ogrenci.hpp"
+#include "Proje.hpp"
 #include "Sinav.hpp"
 
 #include <iostream>
@@ -18,5 +20,10 @@ int main() {
 
     const okul::Sinav vize("Vize", 40, 85);
     std::cout << vize.ad() << " puanı: " << vize.puan() << '\n';
+
+    const okul::Odev odev("Ödev", 20, 90, 1);
+    const okul::Proje proje("Proje", 40, 85, 90);
+    std::cout << odev.ad() << " puanı: " << odev.puan() << '\n';
+    std::cout << proje.ad() << " puanı: " << proje.puan() << '\n';
     return 0;
 }
