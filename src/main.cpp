@@ -1,39 +1,199 @@
 #include "HarfNotu.hpp"
-#include "Karne.hpp"
+#include "NotDefteri.hpp"
 #include "Odev.hpp"
-#include "Ogrenci.hpp"
 #include "Proje.hpp"
 #include "Sinav.hpp"
 
 #include <iomanip>
 #include <iostream>
 #include <memory>
+#include <sstream>
+#include <stdexcept>
+#include <string>
 #include <utility>
 
-int main() {
-    const okul::Ogrenci kerim("000453752", "Kerim", "Yılmaz");
-    okul::Karne karne(kerim.no());
-    auto ders = std::make_shared<const okul::DersTanimi>("BILB2001", "Yazılım Geliştirme I", 5);
-    okul::DersKaydi kayit(ders);
-    kayit += std::make_unique<okul::Sinav>("Vize", 40, 78);
-    kayit += std::make_unique<okul::Odev>("Ödev", 20, 90, 1);
-    kayit += std::make_unique<okul::Proje>("Proje", 40, 85, 90);
-    karne.dersEkle(std::move(kayit));
+namespace {
 
-    std::cout << kerim << '\n';
-    for (const auto& dersKaydi : karne.dersKayitlari()) {
-        const auto& tanim = dersKaydi.ders();
-        std::cout << tanim.kod << " - " << tanim.ad << " (" << tanim.kredi << " kredi)\n";
-        for (std::size_t i = 0; i < dersKaydi.degerlendirmeSayisi(); ++i) {
-            const auto& degerlendirme = dersKaydi.degerlendirme(i);
-            std::cout << degerlendirme.ad() << ": " << degerlendirme.puan() << '\n';
+std::string satirOku(const char* istem) {
+    std::cout << istem;
+    std::string satir;
+    if (!std::getline(std::cin, satir)) {
+        throw std::ios_base::failure("Giriş kapandı.");
+    }
+    const auto ilk = satir.find_first_not_of(" \t\r\f\v");
+    if (ilk == std::string::npos) {
+        throw std::invalid_argument("Boş giriş yapılamaz.");
+    }
+    return satir.substr(ilk, satir.find_last_not_of(" \t\r\f\v") - ilk + 1);
+}
+
+template <typename T>
+T sayiOku(const char* istem) {
+    std::istringstream satir(satirOku(istem));
+    T deger;
+    char fazla;
+    if (!(satir >> deger) || (satir >> fazla)) {
+        throw std::invalid_argument("Geçerli bir sayı girin.");
+    }
+    return deger;
+}
+
+void ogrenciEkle(okul::NotDefteri& defter) {
+    const auto no = satirOku("Öğrenci numarası: ");
+    const auto ad = satirOku("Adı: ");
+    const auto soyad = satirOku("Soyadı: ");
+    defter.ogrenciEkle({no, ad, soyad});
+    std::cout << "Öğrenci eklendi.\n";
+}
+
+void dersTanimla(okul::NotDefteri& defter) {
+    const auto kod = satirOku("Ders kodu: ");
+    const auto ad = satirOku("Ders adı: ");
+    const int kredi = sayiOku<int>("Kredi: ");
+    defter.dersTanimla(kod, ad, kredi);
+    std::cout << "Ders tanımlandı.\n";
+}
+
+void derseKaydet(okul::NotDefteri& defter) {
+    if (defter.ogrenciler().bosMu() || defter.dersler().empty()) {
+        std::cout << "Kayıt için önce en az bir öğrenci ve bir ders ekleyin.\n";
+        return;
+    }
+    std::cout << "Öğrenciler\n";
+    for (const auto& ogrenci : defter.ogrenciler()) {
+        std::cout << "  " << ogrenci << '\n';
+    }
+    std::cout << "Dersler\n";
+    for (const auto& ders : defter.dersler()) {
+        std::cout << "  " << ders->kod << " - " << ders->ad << '\n';
+    }
+    const auto no = satirOku("Öğrenci numarası: ");
+    const auto kod = satirOku("Ders kodu: ");
+    defter.derseKaydet(no, kod);
+    std::cout << "Ders kaydı oluşturuldu.\n";
+}
+
+void agirlikUyarisi(const okul::DersKaydi& kayit) {
+    std::cout << "Değerlendirmeler henüz tamamlanmadı. Kalan ağırlık: %" << kayit.kalanAgirlik() << '\n';
+}
+
+void notGir(okul::NotDefteri& defter) {
+    const auto no = satirOku("Öğrenci numarası: ");
+    const auto kod = satirOku("Ders kodu: ");
+    const auto& kayit = defter.dersKaydi(no, kod);
+    std::cout << "Mevcut toplam ağırlık: %" << kayit.toplamAgirlik()
+              << " | Kalan ağırlık: %" << kayit.kalanAgirlik() << '\n';
+    std::cout << "1) Sınav\n2) Ödev\n3) Proje\n";
+    const int tur = sayiOku<int>("Değerlendirme türü: ");
+    if (tur < 1 || tur > 3) {
+        throw std::invalid_argument("Değerlendirme türü 1, 2 veya 3 olmalı.");
+    }
+    const auto ad = satirOku("Değerlendirme adı: ");
+    const double agirlik = sayiOku<double>("Ağırlık (%): ");
+    kayit.ekAgirligiKontrolEt(agirlik);
+    std::unique_ptr<okul::Degerlendirme> notGirdisi;
+    if (tur == 3) {
+        const double rapor = sayiOku<double>("Rapor puanı: ");
+        const double sunum = sayiOku<double>("Sunum puanı: ");
+        notGirdisi = std::make_unique<okul::Proje>(ad, agirlik, rapor, sunum);
+    } else {
+        const double hamPuan = sayiOku<double>("Ham puan: ");
+        if (tur == 1) {
+            notGirdisi = std::make_unique<okul::Sinav>(ad, agirlik, hamPuan);
+        } else {
+            const int gun = sayiOku<int>("Gecikme günü: ");
+            notGirdisi = std::make_unique<okul::Odev>(ad, agirlik, hamPuan, gun);
         }
-        if (!dersKaydi.agirliklarTamMi()) {
-            std::cout << "Uyarı: Değerlendirme ağırlıklarının toplamı %100 olmalı.\n";
+    }
+    defter.degerlendirmeEkle(no, kod, std::move(notGirdisi));
+    std::cout << "Not eklendi.\n";
+    if (!kayit.agirliklarTamMi()) {
+        agirlikUyarisi(kayit);
+    }
+}
+
+void karneGoster(const okul::NotDefteri& defter) {
+    const auto no = satirOku("Öğrenci numarası: ");
+    const auto& karne = defter.karne(no);
+    std::cout << "\nKarne - " << *defter.ogrenciBul(no) << '\n';
+    if (karne.dersKayitlari().empty()) {
+        std::cout << "Henüz ders kaydı yok.\n";
+    }
+    bool tamamlanmisDersVar = false;
+    for (const auto& kayit : karne.dersKayitlari()) {
+        const auto& ders = kayit.ders();
+        std::cout << '\n' << ders.kod << " - " << ders.ad << " (" << ders.kredi << " kredi)\n";
+        if (kayit.degerlendirmeSayisi() == 0) {
+            std::cout << "Henüz not girilmedi.\n";
+            continue;
         }
-        const double ortalama = dersKaydi.ortalama();
+        for (std::size_t i = 0; i < kayit.degerlendirmeSayisi(); ++i) {
+            const auto& notGirdisi = kayit.degerlendirme(i);
+            std::cout << "  " << notGirdisi.tur() << " - " << notGirdisi.ad()
+                      << " | Ağırlık: %" << notGirdisi.agirlik() << " | Puan: " << notGirdisi.puan();
+            if (const auto* odev = dynamic_cast<const okul::Odev*>(&notGirdisi)) {
+                std::cout << " | Ham puan: " << odev->hamPuan() << " | Gecikme: " << odev->gecikmeGunu() << " gün";
+            }
+            std::cout << '\n';
+        }
+        const double ortalama = kayit.ortalama();
+        if (!kayit.agirliklarTamMi()) {
+            agirlikUyarisi(kayit);
+            std::cout << "Geçici ortalama: " << ortalama << "\nKesin harf notu henüz belirlenmedi.\n";
+            continue;
+        }
+        tamamlanmisDersVar = true;
         std::cout << "Ortalama: " << ortalama << " (" << okul::harfNotu(ortalama) << ")\n";
     }
-    std::cout << "GANO: " << std::fixed << std::setprecision(2) << karne.gano() << '\n';
-    return 0;
+    if (!tamamlanmisDersVar) {
+        std::cout << "GANO: Henüz hesaplanmadı.\n";
+        return;
+    }
+    std::cout << "GANO: " << std::fixed << std::setprecision(2) << karne.gano()
+              << std::defaultfloat << std::setprecision(6) << '\n';
+}
+
+void dersRaporuGoster(const okul::NotDefteri& defter) {
+    const auto rapor = defter.dersRaporu(satirOku("Ders kodu: "));
+    std::cout << '\n' << rapor.kod << " - " << rapor.ad
+              << "\nKayıtlı öğrenci sayısı: " << rapor.kayitli
+              << "\nOrtalaması tamamlanmış öğrenci sayısı: " << rapor.tamamlanan << '\n';
+    if (rapor.tamamlanan == 0) {
+        std::cout << "İstatistik için yeterli veri yok.\n";
+        return;
+    }
+    std::cout << "Sınıf ortalaması: " << rapor.sinifOrtalamasi
+              << "\nEn yüksek ortalama: " << rapor.enYuksek
+              << "\nEn düşük ortalama: " << rapor.enDusuk << '\n';
+}
+
+}
+
+int main() {
+    okul::NotDefteri defter;
+    while (true) {
+        std::cout << "\n====== NotDefteri ======\n"
+                     "1) Öğrenci ekle\n2) Ders tanımla\n3) Derse kaydet\n4) Not gir\n"
+                     "5) Karne göster\n6) Ders raporu\n7) Örnek veri yükle\n0) Çıkış\n";
+        try {
+            switch (sayiOku<int>("Seçiminiz: ")) {
+                case 1: ogrenciEkle(defter); break;
+                case 2: dersTanimla(defter); break;
+                case 3: derseKaydet(defter); break;
+                case 4: notGir(defter); break;
+                case 5: karneGoster(defter); break;
+                case 6: dersRaporuGoster(defter); break;
+                case 7:
+                    std::cout << (defter.ornekVeriEkle() ? "Örnek veri yüklendi.\n" : "Örnek veri zaten yüklü.\n");
+                    break;
+                case 0: return 0;
+                default: std::cout << "Geçersiz menü seçeneği.\n";
+            }
+        } catch (const std::invalid_argument& hata) {
+            std::cout << "Hata: " << hata.what() << '\n';
+        } catch (const std::ios_base::failure&) {
+            std::cout << "\nGiriş kapandı.\n";
+            return 0;
+        }
+    }
 }

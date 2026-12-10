@@ -19,4 +19,12 @@ std::string Proje::tur() const {
     return "Proje";
 }
 
+double Proje::raporPuani() const {
+    return raporPuani_;
+}
+
+double Proje::sunumPuani() const {
+    return sunumPuani_;
+}
+
 }

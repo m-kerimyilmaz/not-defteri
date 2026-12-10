@@ -23,4 +23,12 @@ std::string Odev::tur() const {
     return "Ödev";
 }
 
+double Odev::hamPuan() const {
+    return hamPuan_;
+}
+
+int Odev::gecikmeGunu() const {
+    return gecikmeGunu_;
+}
+
 }

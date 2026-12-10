@@ -11,6 +11,8 @@ public:
 
     double puan() const override;
     std::string tur() const override;
+    double hamPuan() const;
+    int gecikmeGunu() const;
 
 private:
     double hamPuan_;

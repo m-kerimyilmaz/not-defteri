@@ -13,12 +13,28 @@ const std::string& Karne::ogrenciNo() const {
 }
 
 void Karne::dersEkle(DersKaydi&& kayit) {
-    for (const auto& mevcut : dersKayitlari_) {
-        if (mevcut.ders().kod == kayit.ders().kod) {
-            throw std::invalid_argument("Bu ders kodu karnede zaten var.");
-        }
+    if (dersKaydiBul(kayit.ders().kod)) {
+        throw std::invalid_argument("Bu ders kodu karnede zaten var.");
     }
     dersKayitlari_.push_back(std::move(kayit));
+}
+
+DersKaydi* Karne::dersKaydiBul(const std::string& kod) {
+    for (auto& kayit : dersKayitlari_) {
+        if (kayit.ders().kod == kod) {
+            return &kayit;
+        }
+    }
+    return nullptr;
+}
+
+const DersKaydi* Karne::dersKaydiBul(const std::string& kod) const {
+    for (const auto& kayit : dersKayitlari_) {
+        if (kayit.ders().kod == kod) {
+            return &kayit;
+        }
+    }
+    return nullptr;
 }
 
 const std::vector<DersKaydi>& Karne::dersKayitlari() const {

@@ -1,6 +1,10 @@
 # CMake derleme çıktıları
 /build/
+/build-*/
 /cmake-build-*/
+/out/build/
+/asan/
+/ubsan/
 /CMakeFiles/
 /CMakeCache.txt
 /cmake_install.cmake
@@ -11,6 +15,10 @@
 *.obj
 *.o
 
-# CLion ve yerel CMake ayarları
+# IDE ve yerel CMake ayarları
 /.idea/
+/.vs/
+/.vscode/
+*.user
+*.suo
 /CMakeUserPresets.json

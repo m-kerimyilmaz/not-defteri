@@ -11,6 +11,8 @@ public:
 
     double puan() const override;
     std::string tur() const override;
+    double raporPuani() const;
+    double sunumPuani() const;
 
 private:
     double raporPuani_;

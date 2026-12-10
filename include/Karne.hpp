@@ -11,9 +11,13 @@ namespace okul {
 class Karne {
 public:
     explicit Karne(const std::string& ogrenciNo);
+    Karne(Karne&&) noexcept = default;
+    Karne& operator=(Karne&&) noexcept = default;
 
     const std::string& ogrenciNo() const;
     void dersEkle(DersKaydi&& kayit);
+    DersKaydi* dersKaydiBul(const std::string& kod);
+    const DersKaydi* dersKaydiBul(const std::string& kod) const;
     const std::vector<DersKaydi>& dersKayitlari() const;
     double gano() const;
 

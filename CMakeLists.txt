@@ -21,6 +21,7 @@ add_library(cekirdek
     src/DersKaydi.cpp
     src/HarfNotu.cpp
     src/Karne.cpp
+    src/NotDefteri.cpp
 )
 target_include_directories(cekirdek PUBLIC include)
 

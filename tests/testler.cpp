@@ -4,6 +4,8 @@
 
 #include "HarfNotu.hpp"
 #include "Karne.hpp"
+#include "Liste.hpp"
+#include "NotDefteri.hpp"
 #include "Odev.hpp"
 #include "Ogrenci.hpp"
 #include "Proje.hpp"
@@ -16,7 +18,48 @@
 #include <memory>
 #include <sstream>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
+
+void listeTestleri() {
+    okul::Liste<int> liste;
+    assert(liste.bosMu() && liste.boyut() == 0 && liste.begin() == liste.end());
+    liste.ekleSona(1);
+    assert(!liste.bosMu() && liste.boyut() == 1 && *liste.begin() == 1);
+    auto ilk = liste.begin();
+    assert(++ilk == liste.end());
+    liste.ekleSona(2);
+    liste.ekleSona(3);
+    assert(liste.boyut() == 3);
+    for (int& deger : liste) {
+        deger *= 2;
+    }
+    const auto& sabit = liste;
+    static_assert(std::is_same_v<decltype(*sabit.begin()), const int&>);
+    int beklenen = 2;
+    for (int deger : sabit) {
+        assert(deger == beklenen);
+        beklenen += 2;
+    }
+    assert(beklenen == 8);
+
+    okul::Liste<int> tasinan(std::move(liste));
+    assert(liste.bosMu() && liste.begin() == liste.end());
+    liste.ekleSona(9);
+    assert(*liste.begin() == 9);
+    liste = std::move(tasinan);
+    assert(tasinan.bosMu() && tasinan.begin() == tasinan.end());
+    tasinan.ekleSona(10);
+    liste.sonaTasi(std::move(tasinan));
+    liste.ekleSona(12);
+    assert(liste.boyut() == 5 && tasinan.bosMu());
+    auto it = liste.begin();
+    for (int deger : {2, 4, 6, 10, 12}) {
+        assert(it != liste.end() && *it == deger);
+        ++it;
+    }
+    assert(it == liste.end());
+}
 
 void ogrenciTestleri() {
     const okul::Ogrenci kerim("000453752", "Kerim", "Yılmaz");
@@ -57,6 +100,7 @@ void odevTestleri() {
     assert(zamaninda.tur() == "Ödev");
     assert(zamaninda.puan() == 90);
     assert(gecikmeli.puan() == 70);
+    assert(gecikmeli.hamPuan() == 90 && gecikmeli.gecikmeGunu() == 2);
     assert(sifirPuanli.puan() == 0);
 }
 
@@ -64,6 +108,7 @@ void projeTestleri() {
     const okul::Proje proje("Proje", 40, 85, 90);
     const okul::Proje ondalikli("Proje", 40, 82.5, 91);
     assert(proje.tur() == "Proje");
+    assert(proje.raporPuani() == 85 && proje.sunumPuani() == 90);
     assert(std::abs(proje.puan() - 88) < 1e-9);
     assert(std::abs(ondalikli.puan() - 87.6) < 1e-9);
 }
@@ -90,8 +135,12 @@ void dogrulamaTestleri() {
     assert(okul::Sinav("Vize", 0, 100).puan() == 100);
     assert(okul::Sinav("Final", 100, 0).puan() == 0);
     gecersizArgumanBekle([] { okul::Odev("Ödev", 20, 90, -1); });
+    gecersizArgumanBekle([] { okul::Sinav("", 40, 75); });
+    gecersizArgumanBekle([] { okul::Proje("  ", 40, 75, 80); });
     gecersizArgumanBekle([] { okul::DersTanimi("", "Matematik", 3); });
     gecersizArgumanBekle([] { okul::DersTanimi("MAT101", "", 3); });
+    gecersizArgumanBekle([] { okul::DersTanimi("  ", "Matematik", 3); });
+    gecersizArgumanBekle([] { okul::DersTanimi("MAT101", "  ", 3); });
     gecersizArgumanBekle([] { okul::DersTanimi("MAT101", "Matematik", 0); });
     gecersizArgumanBekle([] { okul::DersTanimi("MAT101", "Matematik", -1); });
     gecersizArgumanBekle([] { okul::DersKaydi(nullptr); });
@@ -120,12 +169,13 @@ void dersKaydiTestleri() {
     assert(digerKayit.degerlendirmeSayisi() == 0);
     assert(kayit.agirliklarTamMi());
     assert(std::abs(kayit.ortalama() - 82.4) < 1e-9);
-    kayit += std::make_unique<okul::Sinav>("Ek sınav", 5, 70);
-    assert(!kayit.agirliklarTamMi());
+    gecersizArgumanBekle([&] { kayit += std::make_unique<okul::Sinav>("Ek sınav", 5, 70); });
+    assert(kayit.agirliklarTamMi() && kayit.degerlendirmeSayisi() == 3);
 
     digerKayit += std::make_unique<okul::Sinav>("Vize", 33.3, 80);
     digerKayit += std::make_unique<okul::Sinav>("Final", 66.7000000001, 75);
     assert(digerKayit.agirliklarTamMi());
+    assert(digerKayit.kalanAgirlik() == 0);
 }
 
 void harfNotuTestleri() {
@@ -168,9 +218,116 @@ void karneTestleri() {
     okul::DersKaydi tekrar(std::make_shared<const okul::DersTanimi>("MAT101", "Matematik I", 4));
     gecersizArgumanBekle([&] { karne.dersEkle(std::move(tekrar)); });
     assert(karne.dersKayitlari().size() == 3);
+    assert(karne.dersKaydiBul("MAT101")->ders().kredi == 3);
+    const auto& sabit = karne;
+    assert(sabit.dersKaydiBul("BILB2001")->ortalama() == 82.4);
+    assert(!sabit.dersKaydiBul("YOK") && !karne.dersKaydiBul("YOK"));
+}
+
+void notDefteriTestleri() {
+    okul::NotDefteri defter;
+    const okul::Ogrenci ece("000000001", "Ece", "Kaya");
+    const okul::Ogrenci can("000000002", "Can", "Ak");
+    assert(!defter.ogrenciBul(ece.no()));
+    gecersizArgumanBekle([&] { defter.ogrenciEkle({"12", "Ece", "Kaya"}); });
+    gecersizArgumanBekle([&] { defter.ogrenciEkle({ece.no(), "Ece", ""}); });
+    assert(defter.ogrenciler().bosMu());
+    defter.ogrenciEkle(ece);
+    defter.ogrenciEkle(can);
+    gecersizArgumanBekle([&] { defter.ogrenciEkle(ece); });
+    assert(defter.ogrenciler().boyut() == 2);
+    assert(defter.ogrenciBul(ece.no())->ad() == "Ece");
+    assert(defter.karne(can.no()).dersKayitlari().empty());
+    gecersizArgumanBekle([&] { defter.karne("YOK"); });
+
+    assert(!defter.dersBul("MAT"));
+    defter.dersTanimla("MAT", "Matematik", 4);
+    gecersizArgumanBekle([&] { defter.dersTanimla("MAT", "Farklı", 1); });
+    assert(defter.dersler().size() == 1 && defter.dersBul("MAT")->kredi == 4);
+    gecersizArgumanBekle([&] { defter.derseKaydet("YOK", "MAT"); });
+    gecersizArgumanBekle([&] { defter.derseKaydet(ece.no(), "YOK"); });
+    gecersizArgumanBekle([&] { defter.dersKaydi(can.no(), "MAT"); });
+    gecersizArgumanBekle([&] {
+        defter.degerlendirmeEkle(can.no(), "MAT", std::make_unique<okul::Sinav>("Final", 100, 80));
+    });
+    defter.derseKaydet(ece.no(), "MAT");
+    defter.derseKaydet(can.no(), "MAT");
+    gecersizArgumanBekle([&] { defter.derseKaydet(can.no(), "MAT"); });
+    assert(&defter.dersKaydi(can.no(), "MAT").ders() == &defter.dersKaydi(ece.no(), "MAT").ders());
+    defter.degerlendirmeEkle(ece.no(), "MAT", std::make_unique<okul::Sinav>("Final", 100, 80));
+    assert(defter.dersKaydi(can.no(), "MAT").degerlendirmeSayisi() == 0);
+    const auto& matematik = defter.dersKaydi(ece.no(), "MAT");
+    assert(matematik.ortalama() == 80 && okul::harfNotu(matematik.ortalama()) == "BB");
+    assert(defter.karne(ece.no()).gano() == 3);
+
+    const auto& kayit = defter.dersKaydi(can.no(), "MAT");
+    defter.degerlendirmeEkle(can.no(), "MAT", std::make_unique<okul::Sinav>("Vize", 37.5, 80));
+    assert(kayit.toplamAgirlik() == 37.5 && kayit.kalanAgirlik() == 62.5);
+    gecersizArgumanBekle([&] { defter.degerlendirmeEkle(can.no(), "MAT", nullptr); });
+    gecersizArgumanBekle([&] {
+        defter.degerlendirmeEkle(can.no(), "MAT", std::make_unique<okul::Sinav>("Fazla", 62.50000001, 90));
+    });
+    assert(kayit.degerlendirmeSayisi() == 1 && kayit.degerlendirme(0).ad() == "Vize");
+    assert(kayit.toplamAgirlik() == 37.5 && kayit.ortalama() == 30);
+    defter.degerlendirmeEkle(can.no(), "MAT", std::make_unique<okul::Sinav>("Final", 62.5, 80));
+    assert(kayit.agirliklarTamMi() && kayit.kalanAgirlik() == 0 && kayit.ortalama() == 80);
+}
+
+void raporTestleri() {
+    okul::NotDefteri defter;
+    gecersizArgumanBekle([&] { defter.dersRaporu("YOK"); });
+    defter.dersTanimla("MAT", "Matematik", 3);
+    assert(defter.dersRaporu("MAT").kayitli == 0);
+    for (const auto* no : {"000000001", "000000002", "000000003"}) {
+        defter.ogrenciEkle({no, "Deniz", "Ak"});
+        defter.derseKaydet(no, "MAT");
+    }
+    defter.degerlendirmeEkle("000000003", "MAT", std::make_unique<okul::Sinav>("Vize", 50, 100));
+    const auto eksik = defter.dersRaporu("MAT");
+    assert(eksik.kayitli == 3 && eksik.tamamlanan == 0);
+    defter.degerlendirmeEkle("000000001", "MAT", std::make_unique<okul::Sinav>("Final", 100, 80));
+    defter.degerlendirmeEkle("000000002", "MAT", std::make_unique<okul::Sinav>("Vize", 50, 40));
+    defter.degerlendirmeEkle("000000002", "MAT", std::make_unique<okul::Sinav>("Final", 50, 80));
+    const auto rapor = defter.dersRaporu("MAT");
+    assert(rapor.kod == "MAT" && rapor.ad == "Matematik");
+    assert(rapor.kayitli == 3 && rapor.tamamlanan == 2);
+    assert(rapor.sinifOrtalamasi == 70 && rapor.enDusuk == 60 && rapor.enYuksek == 80);
+}
+
+void ornekVeriTestleri() {
+    okul::NotDefteri defter;
+    defter.ogrenciEkle({"000000001", "Deniz", "Ak"});
+    defter.dersTanimla("FIZ", "Fizik", 2);
+    defter.derseKaydet("000000001", "FIZ");
+    defter.degerlendirmeEkle("000000001", "FIZ", std::make_unique<okul::Sinav>("Final", 100, 90));
+    assert(defter.ornekVeriEkle());
+    assert(!defter.ornekVeriEkle());
+    assert(defter.ogrenciler().boyut() == 4 && defter.dersler().size() == 4);
+    assert(defter.karne("000000001").gano() == 4);
+    const auto& yazilim = defter.dersKaydi("000453752", "BILB2001");
+    assert(yazilim.degerlendirmeSayisi() == 3);
+    assert(std::abs(yazilim.ortalama() - 82.4) < 1e-9 && okul::harfNotu(yazilim.ortalama()) == "BB");
+    assert(defter.karne("000453752").gano() == 3);
+    assert(defter.dersRaporu("MAT101").kayitli == 3 && defter.dersRaporu("MAT101").tamamlanan == 2);
+    assert(defter.karne("000453754").gano() == 0);
+
+    okul::NotDefteri cakisanDers;
+    cakisanDers.dersTanimla("BILB2003", "Mevcut ders", 1);
+    gecersizArgumanBekle([&] { cakisanDers.ornekVeriEkle(); });
+    assert(cakisanDers.ogrenciler().bosMu() && cakisanDers.dersler().size() == 1);
+    assert(cakisanDers.dersBul("BILB2003")->ad == "Mevcut ders");
+    okul::NotDefteri cakisanOgrenci;
+    cakisanOgrenci.ogrenciEkle({"000453754", "Başka", "Öğrenci"});
+    gecersizArgumanBekle([&] { cakisanOgrenci.ornekVeriEkle(); });
+    assert(cakisanOgrenci.ogrenciler().boyut() == 1 && cakisanOgrenci.dersler().empty());
+    assert(cakisanOgrenci.ogrenciBul("000453754")->ad() == "Başka");
 }
 
 int main() {
+    ornekVeriTestleri();
+    raporTestleri();
+    notDefteriTestleri();
+    listeTestleri();
     ogrenciTestleri();
     sinavTestleri();
     odevTestleri();

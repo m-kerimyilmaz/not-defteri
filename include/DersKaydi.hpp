@@ -21,6 +21,9 @@ public:
     std::size_t degerlendirmeSayisi() const;
     const Degerlendirme& degerlendirme(std::size_t sira) const;
     double ortalama() const;
+    double toplamAgirlik() const;
+    double kalanAgirlik() const;
+    void ekAgirligiKontrolEt(double agirlik) const;
     bool agirliklarTamMi() const;
 
 private:

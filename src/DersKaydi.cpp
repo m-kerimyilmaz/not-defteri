@@ -5,6 +5,11 @@
 #include <utility>
 
 namespace okul {
+namespace {
+
+constexpr double agirlikToleransi = 1e-9;
+
+}
 
 DersKaydi::DersKaydi(std::shared_ptr<const DersTanimi> ders)
     : ders_(std::move(ders)) {
@@ -17,6 +22,7 @@ DersKaydi& DersKaydi::operator+=(std::unique_ptr<Degerlendirme> degerlendirme) {
     if (!degerlendirme) {
         throw std::invalid_argument("Değerlendirme boş olamaz.");
     }
+    ekAgirligiKontrolEt(degerlendirme->agirlik());
     degerlendirmeler_.push_back(std::move(degerlendirme));
     return *this;
 }
@@ -41,12 +47,27 @@ double DersKaydi::ortalama() const {
     return toplam;
 }
 
-bool DersKaydi::agirliklarTamMi() const {
+double DersKaydi::toplamAgirlik() const {
     double toplam = 0;
     for (const auto& degerlendirme : degerlendirmeler_) {
         toplam += degerlendirme->agirlik();
     }
-    return std::abs(toplam - 100) < 1e-9;
+    return toplam;
+}
+
+double DersKaydi::kalanAgirlik() const {
+    const double kalan = 100 - toplamAgirlik();
+    return kalan < agirlikToleransi ? 0 : kalan;
+}
+
+void DersKaydi::ekAgirligiKontrolEt(double agirlik) const {
+    if ((toplamAgirlik() + agirlik) - 100 >= agirlikToleransi) {
+        throw std::invalid_argument("Girilen ağırlık kalan ağırlığı aşıyor. Toplam en fazla %100 olabilir.");
+    }
+}
+
+bool DersKaydi::agirliklarTamMi() const {
+    return std::abs(toplamAgirlik() - 100) < agirlikToleransi;
 }
 
 }
