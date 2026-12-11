@@ -1,11 +1,16 @@
 #include "Ogrenci.hpp"
 
 #include <ostream>
+#include <stdexcept>
 
 namespace okul {
 
 Ogrenci::Ogrenci(const std::string& no, const std::string& ad, const std::string& soyad)
-    : no_(no), ad_(ad), soyad_(soyad) {}
+    : no_(no), ad_(ad), soyad_(soyad) {
+    if (!gecerliMi()) {
+        throw std::invalid_argument("Öğrenci numarası 9 rakam olmalı, ad ve soyad boş olamaz.");
+    }
+}
 
 const std::string& Ogrenci::no() const {
     return no_;
@@ -20,7 +25,9 @@ const std::string& Ogrenci::soyad() const {
 }
 
 bool Ogrenci::gecerliMi() const {
-    if (no_.size() != 9 || ad_.empty()) {
+    const char* bosluklar = " \t\r\n\f\v";
+    if (no_.size() != 9 || ad_.find_first_not_of(bosluklar) == std::string::npos ||
+        soyad_.find_first_not_of(bosluklar) == std::string::npos) {
         return false;
     }
 

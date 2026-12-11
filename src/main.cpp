@@ -112,6 +112,71 @@ void notGir(okul::NotDefteri& defter) {
     }
 }
 
+void ganoGoster(const okul::Karne& karne) {
+    if (auto gano = karne.hesaplananGano()) {
+        std::cout << "GANO: " << std::fixed << std::setprecision(2) << *gano
+                  << std::defaultfloat << std::setprecision(6) << '\n';
+    } else {
+        std::cout << "GANO: Henüz hesaplanmadı.\n";
+    }
+}
+
+void ogrencileriListele(const okul::NotDefteri& defter) {
+    if (defter.ogrenciler().bosMu()) {
+        std::cout << "Kayıtlı öğrenci yok.\n";
+    }
+    for (const auto& ogrenci : defter.ogrenciler()) {
+        std::cout << ogrenci << '\n';
+    }
+}
+
+void dersleriListele(const okul::NotDefteri& defter) {
+    if (defter.dersler().empty()) {
+        std::cout << "Tanımlı ders yok.\n";
+    }
+    for (const auto& ders : defter.dersler()) {
+        std::cout << ders->kod << " - " << ders->ad << " (" << ders->kredi << " kredi)\n";
+    }
+}
+
+void ogrenciAra(const okul::NotDefteri& defter) {
+    const auto* ogrenci = defter.ogrenciBul(satirOku("Öğrenci numarası: "));
+    if (!ogrenci) {
+        std::cout << "Öğrenci bulunamadı.\n";
+        return;
+    }
+    const auto& karne = defter.karne(ogrenci->no());
+    std::cout << *ogrenci << "\nDers sayısı: " << karne.dersKayitlari().size() << '\n';
+    ganoGoster(karne);
+}
+
+void onurListesiGoster(const okul::NotDefteri& defter) {
+    const int adet = sayiOku<int>("Kaç öğrenci gösterilsin? ");
+    if (adet < 0) {
+        throw std::invalid_argument("Öğrenci sayısı negatif olamaz.");
+    }
+    const auto liste = defter.onurListesi(static_cast<std::size_t>(adet));
+    if (liste.empty()) {
+        std::cout << "Gösterilecek öğrenci yok.\n";
+    }
+    std::size_t sira = 1;
+    for (const auto& [gano, no] : liste) {
+        std::cout << sira++ << ") " << *defter.ogrenciBul(no) << " | GANO: "
+                  << std::fixed << std::setprecision(2) << gano
+                  << std::defaultfloat << std::setprecision(6) << '\n';
+    }
+}
+
+void alfabetikListeGoster(const okul::NotDefteri& defter) {
+    const auto liste = defter.alfabetikOgrenciler();
+    if (liste.empty()) {
+        std::cout << "Kayıtlı öğrenci yok.\n";
+    }
+    for (const auto* ogrenci : liste) {
+        std::cout << *ogrenci << '\n';
+    }
+}
+
 void karneGoster(const okul::NotDefteri& defter) {
     const auto no = satirOku("Öğrenci numarası: ");
     const auto& karne = defter.karne(no);
@@ -119,7 +184,6 @@ void karneGoster(const okul::NotDefteri& defter) {
     if (karne.dersKayitlari().empty()) {
         std::cout << "Henüz ders kaydı yok.\n";
     }
-    bool tamamlanmisDersVar = false;
     for (const auto& kayit : karne.dersKayitlari()) {
         const auto& ders = kayit.ders();
         std::cout << '\n' << ders.kod << " - " << ders.ad << " (" << ders.kredi << " kredi)\n";
@@ -142,15 +206,9 @@ void karneGoster(const okul::NotDefteri& defter) {
             std::cout << "Geçici ortalama: " << ortalama << "\nKesin harf notu henüz belirlenmedi.\n";
             continue;
         }
-        tamamlanmisDersVar = true;
         std::cout << "Ortalama: " << ortalama << " (" << okul::harfNotu(ortalama) << ")\n";
     }
-    if (!tamamlanmisDersVar) {
-        std::cout << "GANO: Henüz hesaplanmadı.\n";
-        return;
-    }
-    std::cout << "GANO: " << std::fixed << std::setprecision(2) << karne.gano()
-              << std::defaultfloat << std::setprecision(6) << '\n';
+    ganoGoster(karne);
 }
 
 void dersRaporuGoster(const okul::NotDefteri& defter) {
@@ -174,7 +232,9 @@ int main() {
     while (true) {
         std::cout << "\n====== NotDefteri ======\n"
                      "1) Öğrenci ekle\n2) Ders tanımla\n3) Derse kaydet\n4) Not gir\n"
-                     "5) Karne göster\n6) Ders raporu\n7) Örnek veri yükle\n0) Çıkış\n";
+                     "5) Karne göster\n6) Ders raporu\n7) Örnek veri yükle\n"
+                     "8) Öğrencileri listele\n9) Dersleri listele\n10) Öğrenci ara\n"
+                     "11) Onur listesi\n12) Alfabetik öğrenci listesi\n0) Çıkış\n";
         try {
             switch (sayiOku<int>("Seçiminiz: ")) {
                 case 1: ogrenciEkle(defter); break;
@@ -186,6 +246,11 @@ int main() {
                 case 7:
                     std::cout << (defter.ornekVeriEkle() ? "Örnek veri yüklendi.\n" : "Örnek veri zaten yüklü.\n");
                     break;
+                case 8: ogrencileriListele(defter); break;
+                case 9: dersleriListele(defter); break;
+                case 10: ogrenciAra(defter); break;
+                case 11: onurListesiGoster(defter); break;
+                case 12: alfabetikListeGoster(defter); break;
                 case 0: return 0;
                 default: std::cout << "Geçersiz menü seçeneği.\n";
             }

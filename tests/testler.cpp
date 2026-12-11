@@ -2,17 +2,20 @@
 #undef NDEBUG
 #endif
 
+#include "AramaAgaci.hpp"
 #include "HarfNotu.hpp"
 #include "Karne.hpp"
 #include "Liste.hpp"
 #include "NotDefteri.hpp"
 #include "Odev.hpp"
 #include "Ogrenci.hpp"
+#include "Obek.hpp"
 #include "Proje.hpp"
 #include "Sinav.hpp"
 
 #include <cassert>
 #include <cmath>
+#include <functional>
 #include <iterator>
 #include <limits>
 #include <memory>
@@ -61,14 +64,27 @@ void listeTestleri() {
     assert(it == liste.end());
 }
 
+void gecersizArgumanBekle(auto islem) {
+    try {
+        islem();
+    } catch (const std::invalid_argument&) {
+        return;
+    }
+    assert(false);
+}
+
 void ogrenciTestleri() {
     const okul::Ogrenci kerim("000453752", "Kerim", "Yılmaz");
     assert(kerim.gecerliMi());
-    assert(!okul::Ogrenci("00453752", "Kerim", "Yılmaz").gecerliMi());
-    assert(!okul::Ogrenci("0000453752", "Kerim", "Yılmaz").gecerliMi());
-    assert(!okul::Ogrenci("00045A752", "Kerim", "Yılmaz").gecerliMi());
-    assert(!okul::Ogrenci("000453752", "", "Yılmaz").gecerliMi());
+    gecersizArgumanBekle([] { okul::Ogrenci("00453752", "Kerim", "Yılmaz"); });
+    gecersizArgumanBekle([] { okul::Ogrenci("0000453752", "Kerim", "Yılmaz"); });
+    gecersizArgumanBekle([] { okul::Ogrenci("00045A752", "Kerim", "Yılmaz"); });
 
+    for (const auto* bos : {"", "  ", "\t "}) {
+        gecersizArgumanBekle([&] { okul::Ogrenci("000453752", bos, "Ak"); });
+        gecersizArgumanBekle([&] { okul::Ogrenci("000453752", "Can", bos); });
+    }
+    assert(okul::Ogrenci("000000001", "Ali Can", "Ak").gecerliMi());
     const okul::Ogrenci ayniNumarali("000453752", "Can", "Kaya");
     const okul::Ogrenci sonraki("000453753", "Ece", "Yılmaz");
     assert(kerim == ayniNumarali);
@@ -111,15 +127,6 @@ void projeTestleri() {
     assert(proje.raporPuani() == 85 && proje.sunumPuani() == 90);
     assert(std::abs(proje.puan() - 88) < 1e-9);
     assert(std::abs(ondalikli.puan() - 87.6) < 1e-9);
-}
-
-void gecersizArgumanBekle(auto islem) {
-    try {
-        islem();
-    } catch (const std::invalid_argument&) {
-        return;
-    }
-    assert(false);
 }
 
 void dogrulamaTestleri() {
@@ -302,6 +309,9 @@ void ornekVeriTestleri() {
     defter.degerlendirmeEkle("000000001", "FIZ", std::make_unique<okul::Sinav>("Final", 100, 90));
     assert(defter.ornekVeriEkle());
     assert(!defter.ornekVeriEkle());
+    for (const auto& ogrenci : defter.ogrenciler()) {
+        assert(defter.ogrenciBul(ogrenci.no()) == &ogrenci);
+    }
     assert(defter.ogrenciler().boyut() == 4 && defter.dersler().size() == 4);
     assert(defter.karne("000000001").gano() == 4);
     const auto& yazilim = defter.dersKaydi("000453752", "BILB2001");
@@ -314,16 +324,106 @@ void ornekVeriTestleri() {
     okul::NotDefteri cakisanDers;
     cakisanDers.dersTanimla("BILB2003", "Mevcut ders", 1);
     gecersizArgumanBekle([&] { cakisanDers.ornekVeriEkle(); });
+    assert(!cakisanDers.ogrenciBul("000453752"));
     assert(cakisanDers.ogrenciler().bosMu() && cakisanDers.dersler().size() == 1);
     assert(cakisanDers.dersBul("BILB2003")->ad == "Mevcut ders");
     okul::NotDefteri cakisanOgrenci;
     cakisanOgrenci.ogrenciEkle({"000453754", "Başka", "Öğrenci"});
     gecersizArgumanBekle([&] { cakisanOgrenci.ornekVeriEkle(); });
+    assert(!cakisanOgrenci.ogrenciBul("000453752"));
+    assert(cakisanOgrenci.ogrenciBul("000453754") == &*cakisanOgrenci.ogrenciler().begin());
     assert(cakisanOgrenci.ogrenciler().boyut() == 1 && cakisanOgrenci.dersler().empty());
     assert(cakisanOgrenci.ogrenciBul("000453754")->ad() == "Başka");
 }
 
+void obekTestleri() {
+    okul::Obek<int> obek;
+    assert(obek.bosMu());
+    try { obek.tepe(); assert(false); } catch (const std::out_of_range&) {}
+    try { obek.cikar(); assert(false); } catch (const std::out_of_range&) {}
+    obek.ekle(1);
+    assert(obek.tepe() == 1 && obek.cikar() == 1);
+    for (int deger : {2, 8, 1, 4, 8}) {
+        obek.ekle(deger);
+    }
+    assert(obek.boyut() == 5);
+    for (int beklenen : {8, 8, 4, 2, 1}) {
+        assert(obek.cikar() == beklenen);
+    }
+
+    okul::NotDefteri defter;
+    defter.ornekVeriEkle();
+    defter.ogrenciEkle({"000999999", "Ali", "Ak"});
+    defter.derseKaydet("000999999", "MAT101");
+    assert(defter.onurListesi(0).empty());
+    auto sonuc = defter.onurListesi(10);
+    assert(sonuc.size() == 3);
+    assert(sonuc[0].first == 4 && sonuc[1].first == 3);
+    assert(sonuc[2].first == 0 && sonuc[2].second == "000453754");
+    defter.degerlendirmeEkle("000999999", "MAT101", std::make_unique<okul::Sinav>("Final", 100, 99));
+    sonuc = defter.onurListesi(1);
+    assert(sonuc.size() == 1 && sonuc[0].second == "000999999");
+}
+
+void agacTestleri() {
+    okul::AramaAgaci<int> agac;
+    std::vector<int> sonuc;
+    auto topla = [&](int sayi) { sonuc.push_back(sayi); };
+    agac.icSira(topla);
+    assert(sonuc.empty());
+    agac.ekle(4);
+    agac.icSira(topla);
+    assert(sonuc == std::vector<int>{4});
+    for (int sayi : {2, 6, 1, 3, 5}) {
+        agac.ekle(sayi);
+    }
+    sonuc.clear();
+    agac.icSira(topla);
+    assert((sonuc == std::vector<int>{1, 2, 3, 4, 5, 6}));
+
+    okul::NotDefteri defter;
+    defter.ogrenciEkle({"000000001", "Can", "Çelik"});
+    assert(defter.alfabetikOgrenciler().size() == 1);
+    defter.ogrenciEkle({"000000004", "Can", "Ak"});
+    defter.ogrenciEkle({"000000003", "Can", "Ak"});
+    defter.ogrenciEkle({"000000002", "Ali", "Ak"});
+    auto liste = defter.alfabetikOgrenciler();
+    assert(liste.size() == 4);
+    assert(liste[0]->no() == "000000002" && liste[1]->no() == "000000003");
+    assert(liste[2]->no() == "000000004" && liste[3]->no() == "000000001");
+    assert(*liste[3] < *liste[0]);
+}
+
+void hashTestleri() {
+    okul::NotDefteri defter;
+    okul::HashTablosu tablo;
+    assert(!tablo.bul("100000000"));
+    const auto ilkKova = std::hash<std::string>{}("100000000") % 8;
+    // İlk iki kaydı aynı başlangıç kovasına yerleştir.
+    for (int i = 0; defter.ogrenciler().boyut() < 32; ++i) {
+        auto no = std::to_string(100000000 + i);
+        if (defter.ogrenciler().boyut() == 1 && std::hash<std::string>{}(no) % 8 != ilkKova) {
+            continue;
+        }
+        defter.ogrenciEkle({no, "Can", "Ak"});
+        const auto* ogrenci = defter.ogrenciBul(no);
+        assert(ogrenci && tablo.ekle(ogrenci));
+        assert(!tablo.ekle(ogrenci));
+    }
+    okul::NotDefteri tasinan(std::move(defter));
+    okul::NotDefteri hedef;
+    hedef = std::move(tasinan);
+    for (const auto& ogrenci : hedef.ogrenciler()) {
+        assert(tablo.bul(ogrenci.no()) == &ogrenci);
+        assert(hedef.ogrenciBul(ogrenci.no()) == &ogrenci);
+    }
+    assert(!tablo.bul("999999999"));
+}
+
 int main() {
+    hashTestleri();
+    agacTestleri();
+    obekTestleri();
     ornekVeriTestleri();
     raporTestleri();
     notDefteriTestleri();

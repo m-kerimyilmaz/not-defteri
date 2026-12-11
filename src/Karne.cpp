@@ -42,6 +42,10 @@ const std::vector<DersKaydi>& Karne::dersKayitlari() const {
 }
 
 double Karne::gano() const {
+    return hesaplananGano().value_or(0.0);
+}
+
+std::optional<double> Karne::hesaplananGano() const {
     double toplamPuan = 0;
     double toplamKredi = 0;
     for (const auto& kayit : dersKayitlari_) {
@@ -52,7 +56,7 @@ double Karne::gano() const {
         }
     }
     if (toplamKredi == 0) {
-        return 0;
+        return std::nullopt;
     }
     return toplamPuan / toplamKredi;
 }

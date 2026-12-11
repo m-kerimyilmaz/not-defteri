@@ -3,6 +3,7 @@
 
 #include "DersKaydi.hpp"
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -19,6 +20,7 @@ public:
     DersKaydi* dersKaydiBul(const std::string& kod);
     const DersKaydi* dersKaydiBul(const std::string& kod) const;
     const std::vector<DersKaydi>& dersKayitlari() const;
+    std::optional<double> hesaplananGano() const;
     double gano() const;
 
 private:

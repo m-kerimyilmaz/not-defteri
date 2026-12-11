@@ -2,12 +2,14 @@
 #define OKUL_NOTDEFTERI_HPP
 
 #include "Karne.hpp"
+#include "HashTablosu.hpp"
 #include "Liste.hpp"
 #include "Ogrenci.hpp"
 
 #include <cstddef>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace okul {
@@ -39,12 +41,15 @@ public:
     void degerlendirmeEkle(const std::string& no, const std::string& kod,
                            std::unique_ptr<Degerlendirme> degerlendirme);
     DersRaporu dersRaporu(const std::string& kod) const;
+    std::vector<std::pair<double, std::string>> onurListesi(std::size_t adet) const;
+    std::vector<const Ogrenci*> alfabetikOgrenciler() const;
     bool ornekVeriEkle();
 
 private:
     std::size_t karneSirasi(const std::string& no) const;
 
     Liste<Ogrenci> ogrenciler_;
+    HashTablosu ogrenciIndeksi_;
     std::vector<std::shared_ptr<const DersTanimi>> dersler_;
     std::vector<Karne> karneler_;
     bool ornekYuklendi_ = false;

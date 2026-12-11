@@ -1,18 +1,19 @@
 #include "NotDefteri.hpp"
+#include "Obek.hpp"
+#include "AramaAgaci.hpp"
 #include "Odev.hpp"
 #include "Proje.hpp"
 #include "Sinav.hpp"
 
 #include <algorithm>
 #include <stdexcept>
+#include <tuple>
 #include <utility>
 
 namespace okul {
 
 void NotDefteri::ogrenciEkle(Ogrenci ogrenci) {
-    if (!ogrenci.gecerliMi() ||
-        ogrenci.ad().find_first_not_of(" \t\r\n\f\v") == std::string::npos ||
-        ogrenci.soyad().find_first_not_of(" \t\r\n\f\v") == std::string::npos) {
+    if (!ogrenci.gecerliMi()) {
         throw std::invalid_argument("Öğrenci numarası 9 rakam olmalı, ad ve soyad boş olamaz.");
     }
     if (ogrenciBul(ogrenci.no())) {
@@ -22,16 +23,17 @@ void NotDefteri::ogrenciEkle(Ogrenci ogrenci) {
     Liste<Ogrenci> yeniOgrenci;
     yeniOgrenci.ekleSona(std::move(ogrenci));
     karneler_.push_back(std::move(yeniKarne));
+    try {
+        ogrenciIndeksi_.ekle(&*yeniOgrenci.begin());
+    } catch (...) {
+        karneler_.pop_back();
+        throw;
+    }
     ogrenciler_.sonaTasi(std::move(yeniOgrenci));
 }
 
 const Ogrenci* NotDefteri::ogrenciBul(const std::string& no) const {
-    for (const auto& ogrenci : ogrenciler_) {
-        if (ogrenci.no() == no) {
-            return &ogrenci;
-        }
-    }
-    return nullptr;
+    return ogrenciIndeksi_.bul(no);
 }
 
 const Liste<Ogrenci>& NotDefteri::ogrenciler() const {
@@ -129,6 +131,47 @@ DersRaporu NotDefteri::dersRaporu(const std::string& kod) const {
     return rapor;
 }
 
+std::vector<std::pair<double, std::string>> NotDefteri::onurListesi(std::size_t adet) const {
+    std::vector<std::pair<double, std::string>> sonuc;
+    if (adet == 0) {
+        return sonuc;
+    }
+    Obek<std::pair<double, std::string>> obek;
+    for (const auto& karne : karneler_) {
+        if (auto gano = karne.hesaplananGano()) {
+            obek.ekle({*gano, karne.ogrenciNo()});
+        }
+    }
+    while (!obek.bosMu() && sonuc.size() < adet) {
+        sonuc.push_back(obek.cikar());
+    }
+    return sonuc;
+}
+
+namespace {
+
+struct AlfabetikOgrenci {
+    const Ogrenci* ogrenci;
+};
+
+bool operator<(AlfabetikOgrenci sol, AlfabetikOgrenci sag) {
+    const auto& a = *sol.ogrenci;
+    const auto& b = *sag.ogrenci;
+    return std::tie(a.soyad(), a.ad(), a.no()) < std::tie(b.soyad(), b.ad(), b.no());
+}
+
+}
+
+std::vector<const Ogrenci*> NotDefteri::alfabetikOgrenciler() const {
+    AramaAgaci<AlfabetikOgrenci> agac;
+    for (const auto& ogrenci : ogrenciler_) {
+        agac.ekle({&ogrenci});
+    }
+    std::vector<const Ogrenci*> sonuc;
+    agac.icSira([&](AlfabetikOgrenci kayit) { sonuc.push_back(kayit.ogrenci); });
+    return sonuc;
+}
+
 bool NotDefteri::ornekVeriEkle() {
     if (ornekYuklendi_) {
         return false;
@@ -172,6 +215,11 @@ bool NotDefteri::ornekVeriEkle() {
     ornek.derseKaydet(can, "BILB2003");
     ornek.degerlendirmeEkle(can, "BILB2003", std::make_unique<Sinav>("Final", 100, 42));
 
+    auto yeniIndeks = ogrenciIndeksi_;
+    for (const auto& ogrenci : ornek.ogrenciler_) {
+        yeniIndeks.ekle(&ogrenci);
+    }
+
     // Yer ayırma tamamlandıktan sonra yalnızca sahiplik aktarılır.
     dersler_.reserve(dersler_.size() + ornek.dersler_.size());
     karneler_.reserve(karneler_.size() + ornek.karneler_.size());
@@ -182,6 +230,7 @@ bool NotDefteri::ornekVeriEkle() {
         karneler_.push_back(std::move(karne));
     }
     ogrenciler_.sonaTasi(std::move(ornek.ogrenciler_));
+    ogrenciIndeksi_ = std::move(yeniIndeks);
     ornekYuklendi_ = true;
     return true;
 }

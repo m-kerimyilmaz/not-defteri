@@ -12,6 +12,7 @@ elseif(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
 endif()
 
 add_library(cekirdek
+    src/HashTablosu.cpp
     src/Ogrenci.cpp
     src/Degerlendirme.cpp
     src/Sinav.cpp

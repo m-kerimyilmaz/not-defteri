@@ -2,7 +2,7 @@
 
 NotDefteri, Yazılım Geliştirme I dersi için C++20 ve CMake ile hazırlanan bir öğrenci not yönetim sistemidir. Konsoldan öğrenci ve ders kaydı oluşturabilir, not girebilir, karne ve ders raporu alabilirsiniz. Veriler program çalıştığı sürece bellekte tutulur.
 
-`okul::Ogrenci` sınıfı öğrencinin numarasını, adını ve soyadını saklar. `gecerliMi()`, numaranın tam 9 rakamdan oluştuğunu ve adın boş olmadığını kontrol eder. Eşitlik (`==`) ve sıralama (`<=>`) yalnızca öğrenci numarasına dayanır. `<<` operatörü öğrenci bilgilerini `Kerim Yılmaz (000453752)` biçiminde yazdırır.
+`okul::Ogrenci` sınıfı öğrencinin numarasını, adını ve soyadını saklar. Z1 için kurucu doğrulaması esas alınır. Kurucu `gecerliMi()` ile numaranın tam 9 ASCII rakamından oluştuğunu ve ad ile soyadın her birinde boşluk dışında karakter bulunduğunu denetler. Geçersiz girdide `std::invalid_argument` fırlatır. Numara metin olarak saklandığı için baştaki sıfırlar korunur. Eşitlik (`==`) ve sıralama (`<=>`) yalnızca öğrenci numarasına dayanır. `<<` operatörü öğrenci bilgilerini `Kerim Yılmaz (000453752)` biçiminde yazdırır.
 
 `okul::Degerlendirme` soyut taban sınıfı, değerlendirmenin adını ve yüzde cinsinden ağırlığını saklar. Örneğin vizenin ağırlığı 40 ise ders notundaki payı %40'tır. Bu sınıftan türeyen `okul::Sinav`, `puan()` ile ham sınav puanını, `tur()` ile “Sınav” metnini döndürür.
 
@@ -16,6 +16,12 @@ Puanlar ve değerlendirme ağırlıkları 0–100 aralığında sonlu sayılar o
 
 `NotDefteri` öğrencileri kendi tek bağlı listemiz `Liste<Ogrenci>` içinde tutar. Listenin ilk düğümü ve her düğümün sonraki bağlantısı `unique_ptr` kullanır. Sahiplik almayan son düğüm işaretçisi sayesinde `ekleSona()` O(1) sürer. `ListeYineleyici`, `begin()` ve `end()` ile öğrenciler ekleme sırasına göre gezilir. Örneğin `for (const auto& ogrenci : defter.ogrenciler())` salt okunur erişim sağlar.
 
+## Ek puan özellikleri
+
+- **E1 — Onur listesi.** Her çağrıda güncel karnelerden hesaplanan GANO ve öğrenci numarası çiftleri maksimum öbeğe eklenir. Eşit GANO değerlerinde büyük numara önce gelir. Tamamlanmış dersi olmayanlar dışarıda kalır, hesaplanan 0,00 listeye girer. Tepeye erişim O(1), çıkarma O(log n), vektör büyümesi dahil ekleme amortize O(log n) sürer. Karnelerin taranması ve GANO hesabına ek olarak m adayı öbeğe ekleyip ilk k öğrenciyi çıkarmanın maliyeti O((m + k) log(m + 1)) olur.
+- **E2 — Alfabetik liste.** Bağlı listedeki öğrencilerin adresleri geçici ikili arama ağacına eklenir. Yardımcı tür soyadı, ad ve numarayı sırasıyla karşılaştırır. Metinlerde büyük/küçük harfe duyarlı UTF-8 bayt sırası kullanılır. Türkçe sözlük sıralaması uygulanmaz. Yüksekliği h olan ağaçta bir ekleme O(h), iç sıra gezinmesi O(n) sürer. Sıralı girdide yükseklik doğrusal olabilir ve ağacı kurmak O(n²) sürebilir.
+- **E3 — Numarayla arama.** Öğrencilerin sahibi `Liste<Ogrenci>` olarak kalır. Hash tablosunun kovaları yalnızca gözlemci `const Ogrenci*` adresleri tutar. Aynı kovaya düşen numaralar ayrı zincirleme ile saklanır. Yük faktörü 1'i aşacaksa kapasite iki katına çıkar ve adresler yeniden dağıtılır. Öğrenci araması ortalama O(1), en kötü durumda O(n) sürer. Arama ekranındaki karne erişimi ayrıca doğrusal arama kullanır. Örnek veri aktarımında birleşik indeks önce hazırlanır, ardından liste düğümlerinin sahipliği adresleri korunarak aktarılır.
+
 ## Konsol menüsü
 
 1. **Öğrenci ekle** her öğrenci için boş bir karne açar. Numara benzersiz, ad ve soyad dolu olmalıdır.
@@ -25,6 +31,11 @@ Puanlar ve değerlendirme ağırlıkları 0–100 aralığında sonlu sayılar o
 5. **Karne göster** boş derste “Henüz not girilmedi.” yazar. Ağırlıkları tamamlanmamış derste geçici ortalama ve kalan ağırlık gösterilir. Harf notu ağırlıklar tamamlandığında gösterilir. Tamamlanmış ders yoksa ekranda “GANO: Henüz hesaplanmadı.” yazar. Hesaplanan GANO sıfırsa `0.00` gösterilir.
 6. **Ders raporu** kayıtlı öğrenci sayısını ve ortalaması tamamlananların sayısını ayrı verir. Sınıf ortalaması, en yüksek ve en düşük not yalnızca ağırlıkları %100 olan kayıtların ders ortalamalarından hesaplanır. Hiçbiri tamamlanmadıysa yeterli veri olmadığı bildirilir.
 7. **Örnek veri yükle** üç öğrenci ve üç ders ekler. İkinci kez seçilirse kayıtlar tekrarlanmaz. Mevcut bir öğrenci numarası veya ders koduyla çakışırsa örneklerin hiçbiri eklenmez.
+8. **Öğrencileri listele** öğrencileri ekleme sırasıyla gösterir.
+9. **Dersleri listele** ders kodunu, adını ve kredisini gösterir.
+10. **Öğrenci ara** numarayla bulunan öğrencinin kimliğini, ders sayısını ve GANO durumunu gösterir.
+11. **Onur listesi** istenen sayıda öğrenciyi GANO sırasıyla gösterir.
+12. **Alfabetik öğrenci listesi** öğrencileri soyadı, ad ve numara sırasıyla gösterir.
 
 Program boş açılır. Menüden `7` ile örnekleri yükleyip `5` ile `000453752` numaralı Kerim Yılmaz'ın karnesini görebilirsiniz. BILB2001 ortalaması 82,4 ve harf notu BB'dir. MAT101 ağırlıkları henüz tamamlanmadığı için GANO 3,00'dır. Çıkmak için `0` seçilir.
 
