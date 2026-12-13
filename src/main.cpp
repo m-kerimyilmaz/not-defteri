@@ -5,15 +5,12 @@
 #include "Proje.hpp"
 #include "Sinav.hpp"
 
-#include <cmath>
-#include <cstdlib>
+#include <charconv>
 #include <iomanip>
 #include <iostream>
 #include <memory>
-#include <sstream>
 #include <stdexcept>
 #include <string>
-#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -35,21 +32,18 @@ std::string satirOku(const char* istem) {
 template <typename T>
 T sayiOku(const char* istem) {
     const auto girdi = satirOku(istem);
-    std::istringstream satir(girdi);
+    const char* ilk = girdi.data();
+    const char* son = ilk + girdi.size();
+    // from_chars baştaki artı işaretini kabul etmez.
+    if (girdi.front() == '+' && girdi.size() > 1 && girdi[1] != '-') {
+        ++ilk;
+    }
     T deger;
-    char fazla;
-    if (satir >> deger && !(satir >> fazla)) {
-        return deger;
+    const auto [kalan, hata] = std::from_chars(ilk, son, deger);
+    if (hata != std::errc{} || kalan != son) {
+        throw std::invalid_argument("Geçerli bir sayı girin.");
     }
-    if constexpr (std::is_same_v<T, double>) {
-        // Bazı akışlar nan ve inf okuyamaz. Bunları da puan veya ağırlık denetimine ilet.
-        char* son;
-        const double sayi = std::strtod(girdi.c_str(), &son);
-        if (son == girdi.data() + girdi.size() && !std::isfinite(sayi)) {
-            return sayi;
-        }
-    }
-    throw std::invalid_argument("Geçerli bir sayı girin.");
+    return deger;
 }
 
 void ogrenciEkle(okul::NotDefteri& defter) {
@@ -220,7 +214,8 @@ void karneGoster(const okul::NotDefteri& defter) {
             std::cout << "Geçici ortalama: " << ortalama << "\nKesin harf notu henüz belirlenmedi.\n";
             continue;
         }
-        std::cout << "Ortalama: " << ortalama << " (" << okul::harfNotu(ortalama) << ")\n";
+        std::cout << "Ortalama: " << okul::yuvarlanmisOrtalama(ortalama)
+                  << " (" << okul::harfNotu(ortalama) << ")\n";
     }
     ganoGoster(karne);
 }
@@ -244,7 +239,8 @@ void dersNotlariniGoster(const std::vector<okul::DersNotu>& notlar, const char* 
         std::cout << bosMesaji << '\n';
     }
     for (const auto& notu : notlar) {
-        std::cout << *notu.ogrenci << " | Ortalama: " << notu.ortalama << " (" << notu.harf << ")\n";
+        std::cout << *notu.ogrenci << " | Ortalama: " << okul::yuvarlanmisOrtalama(notu.ortalama)
+                  << " (" << notu.harf << ")\n";
     }
 }
 

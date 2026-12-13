@@ -37,6 +37,10 @@ struct HarfDagilimi {
 
 class NotDefteri {
 public:
+    NotDefteri() = default;
+    NotDefteri(NotDefteri&& diger) noexcept;
+    NotDefteri& operator=(NotDefteri&& diger) noexcept;
+
     void ogrenciEkle(Ogrenci ogrenci);
     const Ogrenci* ogrenciBul(const std::string& no) const;
     const Liste<Ogrenci>& ogrenciler() const;

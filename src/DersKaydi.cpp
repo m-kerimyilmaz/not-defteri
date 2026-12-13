@@ -29,6 +29,9 @@ DersKaydi& DersKaydi::operator+=(std::unique_ptr<Degerlendirme> degerlendirme) {
 }
 
 const DersTanimi& DersKaydi::ders() const {
+    if (!ders_) {
+        throw std::logic_error("Taşınmış ders kaydının ders tanımı yok.");
+    }
     return *ders_;
 }
 

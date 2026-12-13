@@ -8,6 +8,8 @@
 /CMakeFiles/
 /CMakeCache.txt
 /cmake_install.cmake
+/CTestTestfile.cmake
+/Testing/
 /Makefile
 /build.ninja
 /.ninja_*

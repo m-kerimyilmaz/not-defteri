@@ -15,6 +15,21 @@
 
 namespace okul {
 
+NotDefteri::NotDefteri(NotDefteri&& diger) noexcept {
+    *this = std::move(diger);
+}
+
+NotDefteri& NotDefteri::operator=(NotDefteri&& diger) noexcept {
+    if (this != &diger) {
+        ogrenciler_ = std::move(diger.ogrenciler_);
+        ogrenciIndeksi_ = std::move(diger.ogrenciIndeksi_);
+        dersler_ = std::move(diger.dersler_);
+        karneler_ = std::move(diger.karneler_);
+        ornekYuklendi_ = std::exchange(diger.ornekYuklendi_, false);
+    }
+    return *this;
+}
+
 void NotDefteri::ogrenciEkle(Ogrenci ogrenci) {
     if (!ogrenci.gecerliMi()) {
         throw std::invalid_argument("Öğrenci numarası 9 rakam olmalı, ad ve soyad boş olamaz.");
@@ -194,7 +209,7 @@ std::vector<DersNotu> NotDefteri::ortalamayaGoreOgrenciler(const std::string& ko
     auto notlar = tamamlananNotlar(kod);
     sirala(notlar, [](const DersNotu& a, const DersNotu& b) {
         if (a.ortalama == b.ortalama) {
-            return a.ogrenci->no() < b.ogrenci->no();
+            return *a.ogrenci < *b.ogrenci;
         }
         return a.ortalama > b.ortalama;
     });

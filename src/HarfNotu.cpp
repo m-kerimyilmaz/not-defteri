@@ -20,11 +20,15 @@ constexpr NotAraligi notTablosu[] = {
 
 }
 
-std::string harfNotu(double ortalama) {
+double yuvarlanmisOrtalama(double ortalama) {
     if (!std::isfinite(ortalama)) {
         throw std::invalid_argument("Ortalama sonlu olmalı.");
     }
-    const double yuvarlanmis = std::round(ortalama * 100) / 100;
+    return std::round(ortalama * 100) / 100;
+}
+
+std::string harfNotu(double ortalama) {
+    const double yuvarlanmis = yuvarlanmisOrtalama(ortalama);
     for (const auto& aralik : notTablosu) {
         if (yuvarlanmis >= aralik.altSinir) {
             return aralik.harf;

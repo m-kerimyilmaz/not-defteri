@@ -225,6 +225,8 @@ void karneTestleri() {
     okul::DersKaydi yazilim(std::make_shared<const okul::DersTanimi>("BILB2001", "Yazılım Geliştirme I", 5));
     yazilim += std::make_unique<okul::Sinav>("Final", 100, 82.4);
     karne.dersEkle(std::move(yazilim));
+    hataBekle<std::logic_error>([&] { karne.dersEkle(std::move(yazilim)); });
+    assert(karne.dersKayitlari().size() == 2);
     assert(karne.gano() == 3.0);
 
     okul::DersKaydi matematik(std::make_shared<const okul::DersTanimi>("MAT101", "Matematik", 3));
@@ -237,7 +239,7 @@ void karneTestleri() {
     assert(karne.dersKayitlari().size() == 3);
     assert(karne.dersKaydiBul("MAT101")->ders().kredi == 3);
     const auto& sabit = karne;
-    assert(sabit.dersKaydiBul("BILB2001")->ortalama() == 82.4);
+    assert(std::abs(sabit.dersKaydiBul("BILB2001")->ortalama() - 82.4) < 1e-9);
     assert(!sabit.dersKaydiBul("YOK") && !karne.dersKaydiBul("YOK"));
 }
 
@@ -424,6 +426,15 @@ void ornekVeriTestleri() {
     assert(cakisanOgrenci.ogrenciBul("000453754") == &*cakisanOgrenci.ogrenciler().begin());
     assert(cakisanOgrenci.ogrenciler().boyut() == 1 && cakisanOgrenci.dersler().empty());
     assert(cakisanOgrenci.ogrenciBul("000453754")->ad() == "Başka");
+
+    const auto* ece = defter.ogrenciBul("000453753");
+    okul::NotDefteri tasinan(std::move(defter));
+    assert(!tasinan.ornekVeriEkle() && tasinan.ogrenciBul("000453753") == ece);
+    assert(defter.ornekVeriEkle());
+    defter = std::move(tasinan);
+    assert(!defter.ornekVeriEkle() && defter.ogrenciBul("000453753") == ece);
+    assert(tasinan.ornekVeriEkle());
+    assert(tasinan.ogrenciBul("000453753") != ece);
 }
 
 void obekTestleri() {

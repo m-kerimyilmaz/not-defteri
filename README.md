@@ -1,6 +1,6 @@
 # NotDefteri
 
-NotDefteri, Yazılım Geliştirme I dersi için C++20 ve CMake ile hazırlanan bir öğrenci not yönetim sistemidir. Konsoldan öğrenci ve ders kaydı oluşturabilir, not girebilir, karne ve ders raporu alabilirsiniz. Veriler program çalıştığı sürece bellekte tutulur. Dosyaya kaydetme ve dosyadan yükleme (E6) geliştirilmemiştir.
+NotDefteri, Yazılım Geliştirme I (BILB2001) dersi için C++20 ve CMake 3.20+ ile hazırlanan bir öğrenci not yönetim sistemidir. Konsoldan öğrenci ve ders kaydı oluşturabilir, not girebilir, karne ve ders raporu alabilirsiniz. Veriler program çalıştığı sürece bellekte tutulur. Dosyaya kaydetme ve dosyadan yükleme (E6) geliştirilmemiştir.
 
 `okul::Ogrenci` sınıfı öğrencinin numarasını, adını ve soyadını saklar. Z1 için kurucu doğrulaması esas alınır. Kurucu `gecerliMi()` ile numaranın tam 9 ASCII rakamından oluştuğunu ve ad ile soyadın her birinde boşluk dışında karakter bulunduğunu denetler. Geçersiz girdide `std::invalid_argument` fırlatır. Numara metin olarak saklandığı için baştaki sıfırlar korunur. Eşitlik (`==`) ve sıralama (`<=>`) yalnızca öğrenci numarasına dayanır. `<<` operatörü öğrenci bilgilerini `Kerim Yılmaz (000453752)` biçiminde yazdırır.
 
@@ -12,7 +12,7 @@ Puanlar ve değerlendirme ağırlıkları 0–100 aralığında sonlu sayılar o
 
 `DersTanimi` ders kodunu, adını ve pozitif kredisini saklar. Aynı derse kayıtlı öğrencilerin `DersKaydi` nesneleri, `std::shared_ptr<const DersTanimi>` ile tek bir değişmez ders tanımını paylaşır. Her kayıt, kendi değerlendirmelerinin tek sahibidir (`std::unique_ptr<Degerlendirme>`). Ders ortalaması, her değerlendirmenin `puan × ağırlık / 100` katkılarının toplamıdır.
 
-`harfNotu()` ortalamayı iki ondalık basamağa yuvarlar. AA, BA, BB, CB, CC, DC, DD ve FD için alt sınırlar sırasıyla 90, 85, 80, 75, 70, 65, 60 ve 50'dir. 50'nin altı FF'dir. `Karne` aynı ders kodunu bir kez kabul eder. GANO, harf notu katsayılarının (AA için 4,0'dan FF için 0,0'a yarımşar puan) kredi ağırlıklı ortalamasıdır. Yalnızca değerlendirme ağırlıkları toplamı %100 olan dersler hesaba katılır. Böyle bir ders yoksa GANO 0'dır.
+`harfNotu()` ortalamayı iki ondalık basamağa yuvarlar. AA, BA, BB, CB, CC, DC, DD ve FD için alt sınırlar sırasıyla 90, 85, 80, 75, 70, 65, 60 ve 50'dir. 50'nin altı FF'dir. `Karne` aynı ders kodunu bir kez kabul eder. GANO, harf notu katsayılarının (AA için 4,0'dan FF için 0,0'a yarımşar puan) kredi ağırlıklı ortalamasıdır. Yalnızca değerlendirme ağırlıkları toplamı %100 olan dersler hesaba katılır. Tamamlanmış ders yoksa `hesaplananGano()` boş bir `std::optional`, `gano()` ise 0 döndürür. Bir öğrenci yalnızca FF almışsa `hesaplananGano()` hesaplanmış 0 değerini döndürür.
 
 `NotDefteri` öğrencileri kendi tek bağlı listemiz `Liste<Ogrenci>` içinde tutar. Listenin ilk düğümü ve her düğümün sonraki bağlantısı `unique_ptr` kullanır. Sahiplik almayan son düğüm işaretçisi sayesinde `ekleSona()` O(1) sürer. `ListeYineleyici`, `begin()` ve `end()` ile öğrenciler ekleme sırasına göre gezilir. Örneğin `for (const auto& ogrenci : defter.ogrenciler())` salt okunur erişim sağlar.
 
