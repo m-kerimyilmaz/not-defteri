@@ -1,13 +1,12 @@
 #include "Sinav.hpp"
-
-#include <stdexcept>
+#include "NotDefteriHatasi.hpp"
 
 namespace okul {
 
 Sinav::Sinav(const std::string& ad, double agirlik, double hamPuan)
     : Degerlendirme(ad, agirlik), hamPuan_(hamPuan) {
     if (!yuzlukAraliktaMi(hamPuan)) {
-        throw std::invalid_argument("Sınav puanı 0 ile 100 arasında olmalı.");
+        throw GecersizNot("Sınav puanı 0 ile 100 arasında olmalı.");
     }
 }
 

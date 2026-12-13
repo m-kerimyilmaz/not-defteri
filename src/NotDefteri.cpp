@@ -1,4 +1,7 @@
 #include "NotDefteri.hpp"
+#include "Algoritmalar.hpp"
+#include "HarfNotu.hpp"
+#include "NotDefteriHatasi.hpp"
 #include "Obek.hpp"
 #include "AramaAgaci.hpp"
 #include "Odev.hpp"
@@ -66,7 +69,7 @@ std::size_t NotDefteri::karneSirasi(const std::string& no) const {
             return i;
         }
     }
-    throw std::invalid_argument("Öğrenci bulunamadı.");
+    throw OgrenciBulunamadi("Öğrenci bulunamadı.");
 }
 
 const Karne& NotDefteri::karne(const std::string& no) const {
@@ -170,6 +173,50 @@ std::vector<const Ogrenci*> NotDefteri::alfabetikOgrenciler() const {
     std::vector<const Ogrenci*> sonuc;
     agac.icSira([&](AlfabetikOgrenci kayit) { sonuc.push_back(kayit.ogrenci); });
     return sonuc;
+}
+
+std::vector<DersNotu> NotDefteri::tamamlananNotlar(const std::string& kod) const {
+    if (!dersBul(kod)) {
+        throw std::invalid_argument("Ders bulunamadı.");
+    }
+    std::vector<DersNotu> notlar;
+    for (const auto& karne : karneler_) {
+        const auto* kayit = karne.dersKaydiBul(kod);
+        if (kayit && kayit->agirliklarTamMi()) {
+            const double ortalama = kayit->ortalama();
+            notlar.push_back({ogrenciBul(karne.ogrenciNo()), ortalama, harfNotu(ortalama)});
+        }
+    }
+    return notlar;
+}
+
+std::vector<DersNotu> NotDefteri::ortalamayaGoreOgrenciler(const std::string& kod) const {
+    auto notlar = tamamlananNotlar(kod);
+    sirala(notlar, [](const DersNotu& a, const DersNotu& b) {
+        if (a.ortalama == b.ortalama) {
+            return a.ogrenci->no() < b.ogrenci->no();
+        }
+        return a.ortalama > b.ortalama;
+    });
+    return notlar;
+}
+
+std::vector<DersNotu> NotDefteri::basarisizOgrenciler(const std::string& kod) const {
+    return filtrele(tamamlananNotlar(kod), [](const DersNotu& notu) {
+        return notu.harf == "FD" || notu.harf == "FF";
+    });
+}
+
+HarfDagilimi NotDefteri::harfNotuDagilimi(const std::string& kod) const {
+    const auto notlar = tamamlananNotlar(kod);
+    HarfDagilimi dagilim{{}, notlar.size()};
+    for (const auto* harf : {"AA", "BA", "BB", "CB", "CC", "DC", "DD", "FD", "FF"}) {
+        const auto eslesen = filtrele(notlar, [harf](const DersNotu& notu) {
+            return notu.harf == harf;
+        });
+        dagilim.sayilar.emplace_back(harf, eslesen.size());
+    }
+    return dagilim;
 }
 
 bool NotDefteri::ornekVeriEkle() {

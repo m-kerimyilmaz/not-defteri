@@ -1,4 +1,5 @@
 #include "Degerlendirme.hpp"
+#include "NotDefteriHatasi.hpp"
 
 #include <stdexcept>
 
@@ -10,7 +11,7 @@ Degerlendirme::Degerlendirme(const std::string& ad, double agirlik)
         throw std::invalid_argument("Değerlendirme adı boş olamaz.");
     }
     if (!yuzlukAraliktaMi(agirlik)) {
-        throw std::invalid_argument("Ağırlık 0 ile 100 arasında olmalı.");
+        throw AgirlikHatasi("Ağırlık 0 ile 100 arasında olmalı.");
     }
 }
 

@@ -1,17 +1,17 @@
 #include "Odev.hpp"
+#include "NotDefteriHatasi.hpp"
 
 #include <algorithm>
-#include <stdexcept>
 
 namespace okul {
 
 Odev::Odev(const std::string& ad, double agirlik, double hamPuan, int gecikmeGunu)
     : Degerlendirme(ad, agirlik), hamPuan_(hamPuan), gecikmeGunu_(gecikmeGunu) {
     if (!yuzlukAraliktaMi(hamPuan)) {
-        throw std::invalid_argument("Ödev puanı 0 ile 100 arasında olmalı.");
+        throw GecersizNot("Ödev puanı 0 ile 100 arasında olmalı.");
     }
     if (gecikmeGunu < 0) {
-        throw std::invalid_argument("Gecikme günü negatif olamaz.");
+        throw GecersizNot("Gecikme günü negatif olamaz.");
     }
 }
 

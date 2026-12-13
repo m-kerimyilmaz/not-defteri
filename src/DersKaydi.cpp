@@ -1,4 +1,5 @@
 #include "DersKaydi.hpp"
+#include "NotDefteriHatasi.hpp"
 
 #include <cmath>
 #include <stdexcept>
@@ -61,8 +62,11 @@ double DersKaydi::kalanAgirlik() const {
 }
 
 void DersKaydi::ekAgirligiKontrolEt(double agirlik) const {
+    if (!(agirlik >= 0 && agirlik <= 100)) {
+        throw AgirlikHatasi("Ağırlık 0 ile 100 arasında olmalı.");
+    }
     if ((toplamAgirlik() + agirlik) - 100 >= agirlikToleransi) {
-        throw std::invalid_argument("Girilen ağırlık kalan ağırlığı aşıyor. Toplam en fazla %100 olabilir.");
+        throw AgirlikHatasi("Girilen ağırlık kalan ağırlığı aşıyor. Toplam en fazla %100 olabilir.");
     }
 }
 

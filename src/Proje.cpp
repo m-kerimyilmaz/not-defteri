@@ -1,13 +1,12 @@
 #include "Proje.hpp"
-
-#include <stdexcept>
+#include "NotDefteriHatasi.hpp"
 
 namespace okul {
 
 Proje::Proje(const std::string& ad, double agirlik, double raporPuani, double sunumPuani)
     : Degerlendirme(ad, agirlik), raporPuani_(raporPuani), sunumPuani_(sunumPuani) {
     if (!yuzlukAraliktaMi(raporPuani) || !yuzlukAraliktaMi(sunumPuani)) {
-        throw std::invalid_argument("Rapor ve sunum puanları 0 ile 100 arasında olmalı.");
+        throw GecersizNot("Rapor ve sunum puanları 0 ile 100 arasında olmalı.");
     }
 }
 

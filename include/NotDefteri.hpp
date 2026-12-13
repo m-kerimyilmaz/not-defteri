@@ -24,6 +24,17 @@ struct DersRaporu {
     double enDusuk = 0;
 };
 
+struct DersNotu {
+    const Ogrenci* ogrenci;
+    double ortalama;
+    std::string harf;
+};
+
+struct HarfDagilimi {
+    std::vector<std::pair<std::string, std::size_t>> sayilar;
+    std::size_t toplam;
+};
+
 class NotDefteri {
 public:
     void ogrenciEkle(Ogrenci ogrenci);
@@ -43,9 +54,13 @@ public:
     DersRaporu dersRaporu(const std::string& kod) const;
     std::vector<std::pair<double, std::string>> onurListesi(std::size_t adet) const;
     std::vector<const Ogrenci*> alfabetikOgrenciler() const;
+    std::vector<DersNotu> ortalamayaGoreOgrenciler(const std::string& kod) const;
+    std::vector<DersNotu> basarisizOgrenciler(const std::string& kod) const;
+    HarfDagilimi harfNotuDagilimi(const std::string& kod) const;
     bool ornekVeriEkle();
 
 private:
+    std::vector<DersNotu> tamamlananNotlar(const std::string& kod) const;
     std::size_t karneSirasi(const std::string& no) const;
 
     Liste<Ogrenci> ogrenciler_;

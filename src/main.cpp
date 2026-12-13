@@ -1,16 +1,21 @@
 #include "HarfNotu.hpp"
 #include "NotDefteri.hpp"
+#include "NotDefteriHatasi.hpp"
 #include "Odev.hpp"
 #include "Proje.hpp"
 #include "Sinav.hpp"
 
+#include <cmath>
+#include <cstdlib>
 #include <iomanip>
 #include <iostream>
 #include <memory>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -29,13 +34,22 @@ std::string satirOku(const char* istem) {
 
 template <typename T>
 T sayiOku(const char* istem) {
-    std::istringstream satir(satirOku(istem));
+    const auto girdi = satirOku(istem);
+    std::istringstream satir(girdi);
     T deger;
     char fazla;
-    if (!(satir >> deger) || (satir >> fazla)) {
-        throw std::invalid_argument("Geçerli bir sayı girin.");
+    if (satir >> deger && !(satir >> fazla)) {
+        return deger;
     }
-    return deger;
+    if constexpr (std::is_same_v<T, double>) {
+        // Bazı akışlar nan ve inf okuyamaz. Bunları da puan veya ağırlık denetimine ilet.
+        char* son;
+        const double sayi = std::strtod(girdi.c_str(), &son);
+        if (son == girdi.data() + girdi.size() && !std::isfinite(sayi)) {
+            return sayi;
+        }
+    }
+    throw std::invalid_argument("Geçerli bir sayı girin.");
 }
 
 void ogrenciEkle(okul::NotDefteri& defter) {
@@ -225,6 +239,28 @@ void dersRaporuGoster(const okul::NotDefteri& defter) {
               << "\nEn düşük ortalama: " << rapor.enDusuk << '\n';
 }
 
+void dersNotlariniGoster(const std::vector<okul::DersNotu>& notlar, const char* bosMesaji) {
+    if (notlar.empty()) {
+        std::cout << bosMesaji << '\n';
+    }
+    for (const auto& notu : notlar) {
+        std::cout << *notu.ogrenci << " | Ortalama: " << notu.ortalama << " (" << notu.harf << ")\n";
+    }
+}
+
+void harfDagilimiGoster(const okul::NotDefteri& defter) {
+    const auto kod = satirOku("Ders kodu: ");
+    const auto dagilim = defter.harfNotuDagilimi(kod);
+    std::cout << "Harf Notu Dağılımı - " << kod << '\n';
+    if (dagilim.toplam == 0) {
+        std::cout << "Tamamlanmış ders kaydı yok.\n";
+    }
+    for (const auto& [harf, adet] : dagilim.sayilar) {
+        std::cout << harf << " | " << std::string(adet, '*') << " (" << adet << ")\n";
+    }
+    std::cout << "Toplam: " << dagilim.toplam << " öğrenci\n";
+}
+
 }
 
 int main() {
@@ -234,7 +270,9 @@ int main() {
                      "1) Öğrenci ekle\n2) Ders tanımla\n3) Derse kaydet\n4) Not gir\n"
                      "5) Karne göster\n6) Ders raporu\n7) Örnek veri yükle\n"
                      "8) Öğrencileri listele\n9) Dersleri listele\n10) Öğrenci ara\n"
-                     "11) Onur listesi\n12) Alfabetik öğrenci listesi\n0) Çıkış\n";
+                     "11) Onur listesi\n12) Alfabetik öğrenci listesi\n"
+                     "13) Ortalamaya göre öğrenci listesi\n14) Başarısız öğrenciler\n"
+                     "15) Harf notu dağılımı\n0) Çıkış\n";
         try {
             switch (sayiOku<int>("Seçiminiz: ")) {
                 case 1: ogrenciEkle(defter); break;
@@ -251,9 +289,20 @@ int main() {
                 case 10: ogrenciAra(defter); break;
                 case 11: onurListesiGoster(defter); break;
                 case 12: alfabetikListeGoster(defter); break;
+                case 13:
+                    dersNotlariniGoster(defter.ortalamayaGoreOgrenciler(satirOku("Ders kodu: ")),
+                                        "Tamamlanmış ders kaydı yok.");
+                    break;
+                case 14:
+                    dersNotlariniGoster(defter.basarisizOgrenciler(satirOku("Ders kodu: ")),
+                                        "Başarısız öğrenci yok.");
+                    break;
+                case 15: harfDagilimiGoster(defter); break;
                 case 0: return 0;
                 default: std::cout << "Geçersiz menü seçeneği.\n";
             }
+        } catch (const okul::NotDefteriHatasi& hata) {
+            std::cout << "Hata: " << hata.what() << '\n';
         } catch (const std::invalid_argument& hata) {
             std::cout << "Hata: " << hata.what() << '\n';
         } catch (const std::ios_base::failure&) {
